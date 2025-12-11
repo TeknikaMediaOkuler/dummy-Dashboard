@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CEO Summary — Aviation Dashboard (Prototype)</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0b3066;
+            /* deep navy - approximate brand */
+            --card: #0f2340;
+            --muted: #9fb3d6;
+            --accent: #ff7a00;
+            /* orange accent */
+            --accent-2: #00a3e0;
+            --surface: #0b1b2f;
+            --glass: rgba(255, 255, 255, 0.03);
+            --text: #eaf4ff;
+            --success: #28c76f;
+            --warning: #ffb020;
+            --danger: #ff4757;
+        }
+
+        [data-theme="light"] {
+            --bg: #f6f9fc;
+            --card: #ffffff;
+            --muted: #6b7280;
+            --accent: #0b4fd6;
+            --accent-2: #0077b6;
+            --surface: #f2f6fb;
+            --glass: rgba(11, 48, 102, 0.04);
+            --text: #0b2440;
+            --success: #0f9d58;
+            --warning: #d97706;
+            --danger: #dc2626;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 18px
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: 600
+        }
+
+        .sub {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .controls {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        .btn {
+            background: var(--glass);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 8px 10px;
+            border-radius: 8px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 13px
+        }
+
+        /* Top KPIs */
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 16px
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+            padding: 14px;
+            border-radius: 10px;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        .kpi-title {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        .kpi-value {
+            font-size: 20px;
+            font-weight: 700;
+            margin-top: 6px
+        }
+
+        .kpi-change {
+            font-size: 12px;
+            margin-top: 6px;
+            color: var(--muted)
+        }
+
+        /* layout */
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 12px
+        }
+
+        /* Maintenance list */
+        .maint-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px
+        }
+
+        .aircraft {
+            display: flex;
+            gap: 12px;
+            align-items: center
+        }
+
+        .aircraft .meta {
+            flex: 1
+        }
+
+        .progress {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 999px;
+            overflow: hidden
+        }
+
+        .progress>i {
+            display: block;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        }
+
+        .tag {
+            font-size: 12px;
+            padding: 6px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.03)
+        }
+
+        /* right column */
+        .right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .small-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        /* tables */
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        th,
+        td {
+            padding: 8px 6px;
+            text-align: left;
+            font-size: 13px
+        }
+
+        thead th {
+            font-size: 12px;
+            color: var(--muted);
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.03)
+        }
+
+        tr:nth-child(even) td {
+            background: transparent
+        }
+
+        /* responsive */
+        /* responsive */
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .kpis {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .controls {
+                margin-left: 0;
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .kpis {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .card {
+                padding: 12px;
+            }
+
+            /* Make tables horizontal scroll on very small screens if needed */
+            .card table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+
+            .kpi-value {
+                font-size: 24px;
+            }
+        }
+
+        /* footer small */
+        .muted-small {
+            font-size: 12px;
+            color: var(--muted)
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app" id="app">
+        <header>
+            <div class="brand">
+                <div class="logo">A</div>
+                <div>
+                    <div class="title">Airnesia — CEO Summary</div>
+                    <div class="sub">Single-page executive overview — prototype</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" id="toggleTheme">Toggle Dark/Light</button>
+
+            </div>
+        </header>
+
+        <!-- KPIs -->
+        <section class="kpis">
+            <div class="card">
+                <div class="kpi-title">Total Aircraft</div>
+                <div class="kpi-value" id="totalAircraft">4</div>
+                <div class="kpi-change">Available Today: <strong id="availableToday">3</strong></div>
+            </div>
+            <div class="card">
+                <div class="kpi-title">Forecasted AOG (30d)</div>
+                <div class="kpi-value" id="forecastAOG">0</div>
+                <div class="kpi-change">Next 30 days risk: <span id="aogRisk">Low</span></div>
+            </div>
+            <div class="card">
+                <div class="kpi-title">Maintenance Reserve (est.)</div>
+                <div class="kpi-value" id="maintReserve">$42,500</div>
+                <div class="kpi-change">Next major check cost preview</div>
+            </div>
+            <div class="card">
+                <div class="kpi-title">Procurement Needs (7d)</div>
+                <div class="kpi-value" id="procureVal">$18,400</div>
+                <div class="kpi-change">Parts with long lead: 2</div>
+            </div>
+        </section>
+
+        <div class="grid">
+            <main>
+                <div class="card" style="margin-bottom:12px;">
+                    <h3 style="margin:0 0 8px 0;">Maintenance — Engine cycles & upcoming checks</h3>
+                    <p class="muted-small">Shows cycles remaining to A/B/C checks and planned downtime (A=400, B=1000,
+                        C=4000).</p>
+
+                    <div class="maint-list" id="maintList">
+                        <!-- aircraft rows injected here -->
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin:0 0 8px 0;">Operations — Last 7 days</h3>
+                    <canvas id="opsChart" height="120"></canvas>
+                    <div style="display:flex;gap:12px;margin-top:10px">
+                        <div style="flex:1">
+                            <div class="muted-small">Flights (7d)</div>
+                            <div style="font-weight:700">128</div>
+                        </div>
+                        <div style="flex:1">
+                            <div class="muted-small">On-time %</div>
+                            <div style="font-weight:700">92%</div>
+                        </div>
+                        <div style="flex:1">
+                            <div class="muted-small">Flight Hours</div>
+                            <div style="font-weight:700">312</div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <aside class="right-col">
+                <div class="card">
+                    <h4 style="margin:0 0 8px 0;">Commercial — Clients</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Req'd Flights (30d)</th>
+                                <th>Executed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Client A</td>
+                                <td>48</td>
+                                <td>45</td>
+                            </tr>
+                            <tr>
+                                <td>Client B</td>
+                                <td>30</td>
+                                <td>28</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div style="margin-top:8px;" class="muted-small">Schedule next 7 days — 12 flights</div>
+                </div>
+
+                <div class="card">
+                    <h4 style="margin:0 0 8px 0;">Finance — Cost per Flight</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Est / Flight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fuel</td>
+                                <td>$1,200</td>
+                            </tr>
+                            <tr>
+                                <td>Bonus Crew Fee</td>
+                                <td>$120</td>
+                            </tr>
+                            <tr>
+                                <td>Parking & Landing</td>
+                                <td>$40</td>
+                            </tr>
+                            <tr>
+                                <td>NAV</td>
+                                <td>$35</td>
+                            </tr>
+                            <tr>
+                                <td>Groundhandling</td>
+                                <td>$85</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div style="margin-top:8px;" class="muted-small">Avg cost / flight: <strong>$1,480</strong></div>
+                </div>
+
+                <div class="card">
+                    <h4 style="margin:0 0 8px 0;">Procurement — Next 7 days</h4>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Part</th>
+                                <th>Qty</th>
+                                <th>ETA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Oil Filter</td>
+                                <td>8</td>
+                                <td>3d</td>
+                            </tr>
+                            <tr>
+                                <td>Hydraulic Seal</td>
+                                <td>2</td>
+                                <td>12d</td>
+                            </tr>
+                            <tr>
+                                <td>Brake Pads</td>
+                                <td>4</td>
+                                <td>5d</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div style="margin-top:8px;" class="muted-small">Total value: <strong>$18,400</strong></div>
+                </div>
+            </aside>
+        </div>
+
+        <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px">Prototype by TMO — mock data
+            for 4
+            aircraft.</footer>
+    </div>
+
+    <script>
+        // Mock data for 4 aircraft
+        const aircrafts = [
+            { id: 'AN-101', cycles: 360, cyclesSince: 40, lastCheck: 'A', status: 'Available', nextCheck: { type: 'A', remaining: 40, downtimeDays: 2 }, health: 86, costNext: 8200 },
+            { id: 'AN-102', cycles: 980, cyclesSince: 20, lastCheck: 'B', status: 'Available', nextCheck: { type: 'B', remaining: 20, downtimeDays: 7 }, health: 71, costNext: 15200 },
+            { id: 'AN-103', cycles: 3980, cyclesSince: 20, lastCheck: 'C', status: 'In Maintenance', nextCheck: { type: 'C', remaining: 20, downtimeDays: 90 }, health: 42, costNext: 62000 },
+            { id: 'AN-104', cycles: 120, cyclesSince: 280, lastCheck: 'A', status: 'Available', nextCheck: { type: 'A', remaining: 280, downtimeDays: 2 }, health: 93, costNext: 3200 }
+        ];
+
+        // Render maintenance list
+        const maintList = document.getElementById('maintList');
+        function pct(remaining, interval) {
+            const used = interval - remaining; return Math.max(4, Math.round((used / interval) * 100));
+        }
+
+        aircrafts.forEach(ac => {
+            const interval = ac.nextCheck.type === 'A' ? 400 : ac.nextCheck.type === 'B' ? 1000 : 4000;
+            const used = (interval - ac.nextCheck.remaining);
+            const percent = Math.round((used / interval) * 100);
+            const div = document.createElement('div'); div.className = 'aircraft';
+            div.innerHTML = `
+        <div style="width:84px;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;text-align:center">
+          <div style="font-weight:700">${ac.id}</div>
+          <div style="font-size:12px;color:var(--muted)">${ac.status}</div>
+        </div>
+        <div class="meta">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-weight:700">Cycles to ${ac.nextCheck.type} check: <span style="color:var(--accent);">${ac.nextCheck.remaining}</span></div>
+              <div class="muted-small">Est downtime: ${ac.nextCheck.downtimeDays} days • Est cost: $${ac.costNext.toLocaleString()}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="tag">Health ${ac.health}%</div>
+            </div>
+          </div>
+          <div style="height:8px;margin-top:10px;border-radius:999px;background:rgba(255,255,255,0.03);overflow:hidden">
+            <div style="width:${percent}% ;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></div>
+          </div>
+        </div>
+      `;
+            maintList.appendChild(div);
+        });
+
+        // Ops chart (mock)
+        const ctx = document.getElementById('opsChart').getContext('2d');
+        const opsChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{ label: 'Flights', data: [18, 22, 20, 16, 24, 14, 14], borderRadius: 6 }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text') } }, x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted') } } } }
+        });
+
+        // Theme toggle
+        const toggle = document.getElementById('toggleTheme');
+        let light = false;
+        toggle.addEventListener('click', () => {
+            light = !light; if (light) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
+        });
+
+    </script>
+</body>
+
+</html>
